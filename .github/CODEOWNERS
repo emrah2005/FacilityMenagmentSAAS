@@ -1,0 +1,6 @@
+# Add each founder's real GitHub username, then remove the leading "#".
+# A wrong username makes GitHub ignore that line.
+#
+# /supabase/                @developer-1
+# /apps/web/src/components/ @developer-2
+# /.github/                 @developer-3
