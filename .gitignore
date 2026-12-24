@@ -1,0 +1,19 @@
+node_modules/
+
+# Environment files hold secrets. Only the example is committed.
+.env
+.env.*
+!.env.example
+
+.next/
+out/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+next-env.d.ts
+.vercel/
+
+*.log
+.DS_Store
+*.pem
