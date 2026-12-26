@@ -14,6 +14,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  // By default the dev server prints what forms send, including passwords.
+  logging: { serverFunctions: false },
   turbopack: {
     rules: {
       "*.css": {

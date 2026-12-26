@@ -2,7 +2,7 @@ import { z } from "zod";
 
 const emptyToUndefined = (value: unknown) => (value === "" ? undefined : value);
 
-// Optional until authentication is added in Phase 3.
+// Optional so that the app builds without a database. Nobody can sign in then.
 const publicEnvSchema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: z.preprocess(emptyToUndefined, z.url().optional()),
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.preprocess(
