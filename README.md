@@ -1,8 +1,8 @@
-# Facility Management
+# TED Facility Management
 
 Software for companies that manage residential buildings in North Macedonia.
 
-**Status:** Phase 2, foundation. Sign-in, password reset and creating a company work. Signing in and creating a company have been used on the hosted Supabase project; password reset and the isolation tests have run only against a stand-in. Overview and Properties exist as a design preview with sample data.
+**Status:** Sign-in, companies, properties and units work on the hosted development project. Work orders and QR reporting passed a full run there too, from the code on the wall to the closed work order. [Feature status](docs/audit/FEATURE_STATUS.md) shows what is verified and what is missing.
 
 ## Start on your computer
 
@@ -23,10 +23,20 @@ Open <http://localhost:3000>. Without a database nobody can sign in, but the sig
 3. Create your first user in Supabase Studio under Authentication. Public sign-up is closed.
 4. Restart `pnpm dev`, open <http://localhost:3000> and sign in. The app then asks for your company.
 
-| Variable                               | Meaning                                       |
-| -------------------------------------- | --------------------------------------------- |
-| `NEXT_PUBLIC_SUPABASE_URL`             | Address of the Supabase project               |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publishable key. A secret key stops the build |
+| Variable                               | Meaning                                                    |
+| -------------------------------------- | ---------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`             | Address of the Supabase project                            |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publishable key. A secret key stops the build              |
+| `SITE_URL`                             | Public address inside QR codes. Set it before printing any |
+
+### Open the app on a phone
+
+1. Connect the phone and the computer to the same Wi-Fi and run `pnpm dev`.
+2. Open the `Network` address that the command prints, for example `http://192.168.1.12:3000`. The address can change.
+
+Only addresses that start with `192.168.` are allowed, in `apps/web/next.config.ts`. Everyone on the same Wi-Fi can open the sign-in page while the app runs. Password reset links open only on the computer.
+
+### Hosted project
 
 On a hosted project, open Authentication, then URL Configuration. Set the Site URL to `http://localhost:3000` and add `http://localhost:3000/auth/confirm` to the redirect URLs. Request password resets from the app, not from the Supabase dashboard, because the dashboard link does not open our reset page. Supabase's built-in email is only for testing: connect an email service before customers use the app.
 
@@ -46,6 +56,10 @@ Keep at least 15 GB free on the drive where Docker stores its data. Docker's sto
 
 Before the first browser test, run `pnpm --filter web exec playwright install --only-shell chromium`.
 
+## Texts, name and colours
+
+Texts for staff are in `apps/web/src/lib/i18n/staff.ts`, for residents in `resident.ts` beside it. Add every text in both languages; the type check fails when one is missing. The name is in `apps/web/src/lib/brand.ts`, colours in `apps/web/src/app/globals.css`. They follow the TED brand kit in Canva.
+
 ## Folders
 
 | Folder     | Content                                         |
@@ -58,7 +72,9 @@ Before the first browser test, run `pnpm --filter web exec playwright install --
 
 ## Read next
 
-- [Architecture](docs/architecture/architecture-proposal.md)
+- [Audit](docs/audit/PROJECT_AUDIT.md), [feature status](docs/audit/FEATURE_STATUS.md) and [remaining work](docs/audit/REMAINING_WORK.md)
+- [System](docs/architecture/SYSTEM_ARCHITECTURE.md), [database](docs/architecture/DATABASE_ARCHITECTURE.md) and [mobile](docs/architecture/MOBILE_ARCHITECTURE.md) architecture
+- [Approved architecture proposal](docs/architecture/architecture-proposal.md)
 - [Decisions](docs/decisions/README.md)
 - [How we work](docs/workflows/development.md)
 - [Accounts and staging setup](docs/runbooks/accounts-and-staging.md)

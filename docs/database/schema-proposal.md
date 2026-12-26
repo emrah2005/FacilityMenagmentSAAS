@@ -2,9 +2,12 @@
 
 **Status:** Approved on 26 December 2026.
 
-**Built so far:** organizations, profiles, permissions, roles, role_permissions, organization_members and audit_logs. Their tests have passed only on a stand-in database (PGlite), not yet on Supabase.
+**Built so far:** organizations, profiles, permissions, roles, role_permissions, organization_members, audit_logs, properties, buildings, spaces, member_properties, work_orders, work_order_events, qr_codes, maintenance_requests and work_order_comments. [Database architecture](../architecture/DATABASE_ARCHITECTURE.md) describes the result.
 
-**Not built yet from Phase 2:** organization_settings, member_properties and property scope checks, invitations, number_counters and the subscription tables. The `slug` column is added when company addresses are.
+**Built differently:** Public reports are written by database functions that visitors may call, not by an Edge Function with the secret key ([decision 19](../decisions/README.md)). `spaces` has no `entrance` kind yet; entrances can be added when a customer needs them. Properties use `status` (`active`, `archived`) instead of `archived_at`.
+
+**Not built yet from Phase 2:** organization_settings, invitations, number_counters and the subscription tables. The `slug` column is added when company addresses are.
+
 **Depends on:** the decisions in [product plan v2](../architecture/product-plan-v2.md). This schema assumes the recommended answers. The last section shows what changes otherwise.
 
 ## 1. Rules for every table
