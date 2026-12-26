@@ -16,7 +16,17 @@ pnpm dev
 
 Open <http://localhost:3000>. Without a database nobody can sign in, but the sign-in page links to the design preview at `/preview/overview`. The preview exists only in development.
 
-### Connect the database
+### For testers
+
+Testers use the shared development project, so they need no Docker. Ask a founder for the project address, the publishable key and your sign-in. Do not post them in this repository.
+
+1. Do the steps above, but stop before `pnpm dev`.
+2. Copy `apps/web/.env.example` to `apps/web/.env.local` and fill in `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+3. Run `pnpm dev`, open <http://localhost:3000> and sign in.
+
+Everyone shares the same test data. Use invented names, never real residents. [Feature status](docs/audit/FEATURE_STATUS.md) shows what can be tested.
+
+### Use your own database
 
 1. Run `pnpm db:reset`, or `pnpm exec supabase start` the first time. This needs Docker.
 2. Copy `apps/web/.env.example` to `apps/web/.env.local` and fill in both values from `pnpm exec supabase status`.
