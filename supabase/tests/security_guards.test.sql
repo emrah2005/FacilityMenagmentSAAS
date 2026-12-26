@@ -9,6 +9,11 @@ select plan(16);
 create temporary table shared_tables (name text primary key) on commit drop;
 insert into shared_tables values ('organizations'), ('profiles'), ('permissions');
 
+-- The only functions for visitors without an account. Every addition needs a review.
+create temporary table visitor_functions (name text primary key) on commit drop;
+insert into visitor_functions values
+  ('read_qr_code'), ('submit_request'), ('track_request'), ('reply_to_request');
+
 prepare tables_without_rls as
   select c.relname from pg_class c
   where c.relnamespace = 'public'::regnamespace
@@ -77,6 +82,7 @@ prepare raised_functions_without_search_path as
 prepare functions_open_to_anonymous as
   select p.proname from pg_proc p
   where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace)
+    and p.proname not in (select name from visitor_functions)
     and has_function_privilege('anon', p.oid, 'execute');
 
 -- Part 1: the real schema
@@ -87,7 +93,7 @@ select is_empty('tables_open_to_anonymous', 'anonymous users have no table acces
 select is_empty('views_that_bypass_rls', 'views respect RLS');
 select is_empty('raised_functions_in_public', 'no raised-rights functions are exposed');
 select is_empty('raised_functions_without_search_path', 'raised-rights functions fix search_path');
-select is_empty('functions_open_to_anonymous', 'anonymous users cannot run functions');
+select is_empty('functions_open_to_anonymous', 'anonymous users can run only the reviewed functions');
 
 -- Part 2: break each rule
 create table public.guard_parent (
