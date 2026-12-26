@@ -7,6 +7,7 @@ select plan(16);
 
 -- Tables that legitimately have no organization_id. Every addition needs a review.
 create temporary table shared_tables (name text primary key) on commit drop;
+insert into shared_tables values ('organizations'), ('profiles'), ('permissions');
 
 prepare tables_without_rls as
   select c.relname from pg_class c

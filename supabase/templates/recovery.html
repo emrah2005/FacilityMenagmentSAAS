@@ -1,0 +1,13 @@
+<h2>Choose a new password</h2>
+<p>
+  Someone asked for a new password for this account. If it was not you, ignore
+  this email.
+</p>
+<p>
+  <a
+    href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery"
+  >
+    Choose a new password
+  </a>
+</p>
+<p>The link works once and expires after one hour.</p>
