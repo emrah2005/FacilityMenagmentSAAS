@@ -7,8 +7,9 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: "bg-primary text-white hover:bg-primary-hover",
+        primary: "bg-brand text-white hover:bg-brand-hover",
         outline: "border border-line bg-surface hover:bg-canvas",
+        danger: "bg-danger text-white hover:bg-danger/90",
         ghost: "text-muted hover:bg-canvas hover:text-ink",
       },
       size: { default: "h-10", icon: "size-10 px-0" },

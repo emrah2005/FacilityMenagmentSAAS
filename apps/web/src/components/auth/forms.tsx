@@ -13,19 +13,26 @@ import {
   resetPasswordSchema,
   signInSchema,
 } from "@/lib/auth/schemas";
-import { ActionForm } from "./action-form";
+import { useTexts } from "@/lib/i18n/client";
+import { ActionForm } from "@/components/ui/action-form";
 
 export function SignInForm() {
+  const t = useTexts();
   return (
     <ActionForm
-      schema={signInSchema}
+      schema={signInSchema(t)}
       action={signIn}
-      submitLabel="Sign in"
+      submitLabel={t.auth.signIn}
       fields={[
-        { name: "email", label: "Email", type: "email", autoComplete: "email" },
+        {
+          name: "email",
+          label: t.auth.email,
+          type: "email",
+          autoComplete: "email",
+        },
         {
           name: "password",
-          label: "Password",
+          label: t.auth.password,
           type: "password",
           autoComplete: "current-password",
         },
@@ -35,35 +42,42 @@ export function SignInForm() {
 }
 
 export function ForgotPasswordForm() {
+  const t = useTexts();
   return (
     <ActionForm
-      schema={forgotPasswordSchema}
+      schema={forgotPasswordSchema(t)}
       action={requestPasswordReset}
-      submitLabel="Send the link"
+      submitLabel={t.auth.sendLink}
       fields={[
-        { name: "email", label: "Email", type: "email", autoComplete: "email" },
+        {
+          name: "email",
+          label: t.auth.email,
+          type: "email",
+          autoComplete: "email",
+        },
       ]}
     />
   );
 }
 
 export function ResetPasswordForm() {
+  const t = useTexts();
   return (
     <ActionForm
-      schema={resetPasswordSchema}
+      schema={resetPasswordSchema(t)}
       action={resetPassword}
-      submitLabel="Save new password"
+      submitLabel={t.auth.savePassword}
       fields={[
         {
           name: "password",
-          label: "New password",
+          label: t.auth.newPassword,
           type: "password",
           autoComplete: "new-password",
-          hint: `At least ${MIN_PASSWORD_LENGTH} characters`,
+          hint: t.auth.atLeast(MIN_PASSWORD_LENGTH),
         },
         {
           name: "confirmation",
-          label: "Repeat the new password",
+          label: t.auth.repeatPassword,
           type: "password",
           autoComplete: "new-password",
         },
@@ -73,16 +87,17 @@ export function ResetPasswordForm() {
 }
 
 export function CreateCompanyForm() {
+  const t = useTexts();
   return (
     <ActionForm
-      schema={createCompanySchema}
+      schema={createCompanySchema(t)}
       action={createCompany}
-      submitLabel="Create company"
+      submitLabel={t.auth.createCompany}
       fields={[
-        { name: "ownerName", label: "Your full name", autoComplete: "name" },
+        { name: "ownerName", label: t.auth.fullName, autoComplete: "name" },
         {
           name: "companyName",
-          label: "Company name",
+          label: t.auth.companyName,
           autoComplete: "organization",
         },
       ]}

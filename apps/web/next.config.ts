@@ -14,6 +14,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  // Development only: opens the app on a phone in the same home or office network.
+  allowedDevOrigins: ["192.168.*.*"],
   // By default the dev server prints what forms send, including passwords.
   logging: { serverFunctions: false },
   turbopack: {

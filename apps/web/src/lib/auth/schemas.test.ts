@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { staffTexts } from "../i18n/staff";
 import { createCompanySchema, resetPasswordSchema } from "./schemas";
+
+const t = staffTexts("mk");
 
 describe("resetPasswordSchema", () => {
   const check = (password: string, confirmation = password) =>
-    resetPasswordSchema.safeParse({ password, confirmation }).success;
+    resetPasswordSchema(t).safeParse({ password, confirmation }).success;
 
   it("needs ten characters and a matching repeat", () => {
     expect(check("ten-chars!")).toBe(true);
@@ -15,10 +18,10 @@ describe("resetPasswordSchema", () => {
 describe("createCompanySchema", () => {
   it("removes outer spaces and refuses empty names", () => {
     expect(
-      createCompanySchema.parse({ ownerName: " Ana ", companyName: " A1 " }),
+      createCompanySchema(t).parse({ ownerName: " Ana ", companyName: " A1 " }),
     ).toEqual({ ownerName: "Ana", companyName: "A1" });
     expect(
-      createCompanySchema.safeParse({ ownerName: "Ana", companyName: "   " })
+      createCompanySchema(t).safeParse({ ownerName: "Ana", companyName: "   " })
         .success,
     ).toBe(false);
   });

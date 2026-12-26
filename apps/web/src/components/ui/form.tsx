@@ -4,16 +4,80 @@ import { cn } from "@/lib/utils";
 export const controlClass =
   "h-10 w-full rounded-control border border-line bg-surface px-3 text-base sm:text-sm placeholder:text-muted aria-invalid:border-danger";
 
+type FieldProps = { label: string; hint?: string; error?: string };
+
 export function TextField({
   label,
   hint,
   error,
   className,
   ...props
-}: ComponentProps<"input"> & {
-  label: string;
-  hint?: string;
-  error?: string;
+}: ComponentProps<"input"> & FieldProps) {
+  return (
+    <FieldFrame label={label} hint={hint} error={error}>
+      {(field) => (
+        <input className={cn(controlClass, className)} {...props} {...field} />
+      )}
+    </FieldFrame>
+  );
+}
+
+export function TextAreaField({
+  label,
+  hint,
+  error,
+  ...props
+}: ComponentProps<"textarea"> & FieldProps) {
+  return (
+    <FieldFrame label={label} hint={hint} error={error}>
+      {(field) => (
+        <textarea
+          rows={3}
+          className={cn(controlClass, "h-auto py-2")}
+          {...props}
+          {...field}
+        />
+      )}
+    </FieldFrame>
+  );
+}
+
+export function SelectField({
+  label,
+  hint,
+  error,
+  options,
+  ...props
+}: ComponentProps<"select"> &
+  FieldProps & { options: Record<string, string> | [string, string][] }) {
+  return (
+    <FieldFrame label={label} hint={hint} error={error}>
+      {(field) => (
+        <select className={controlClass} {...props} {...field}>
+          {(Array.isArray(options) ? options : Object.entries(options)).map(
+            ([value, text]) => (
+              <option key={value} value={value}>
+                {text}
+              </option>
+            ),
+          )}
+        </select>
+      )}
+    </FieldFrame>
+  );
+}
+
+function FieldFrame({
+  label,
+  hint,
+  error,
+  children,
+}: FieldProps & {
+  children: (field: {
+    id: string;
+    "aria-invalid": boolean;
+    "aria-describedby"?: string;
+  }) => ReactNode;
 }) {
   const id = useId();
   const message = error ?? hint;
@@ -22,13 +86,11 @@ export function TextField({
       <label htmlFor={id} className="mb-1.5 block font-medium">
         {label}
       </label>
-      <input
-        id={id}
-        className={cn(controlClass, className)}
-        aria-invalid={Boolean(error)}
-        aria-describedby={message ? `${id}-message` : undefined}
-        {...props}
-      />
+      {children({
+        id,
+        "aria-invalid": Boolean(error),
+        "aria-describedby": message ? `${id}-message` : undefined,
+      })}
       {message && (
         <p
           id={`${id}-message`}

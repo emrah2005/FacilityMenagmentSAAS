@@ -6,7 +6,10 @@ import { createClient } from "@/lib/supabase/server";
 
 const membershipSchema = z.object({
   organization: z.object({ id: z.string(), name: z.string() }),
-  role: z.object({ name: z.string() }),
+  role: z.object({
+    name: z.string(),
+    permissions: z.array(z.object({ key: z.string() })),
+  }),
 });
 
 // Sends signed-out visitors to the sign-in page.
@@ -28,7 +31,10 @@ export const getWorkspace = cache(async () => {
       .maybeSingle(),
     supabase
       .from("organization_members")
-      .select("organization:organizations(id, name), role:roles(name)")
+      .select(
+        // Names the link, because member_properties also connects these two tables.
+        "organization:organizations!organization_members_organization_id_fkey(id, name), role:roles(name, permissions:role_permissions(key:permission_key))",
+      )
       .eq("user_id", id)
       .order("created_at")
       .limit(1)
@@ -39,10 +45,14 @@ export const getWorkspace = cache(async () => {
   if (!membership.data) return null;
 
   const { organization, role } = membershipSchema.parse(membership.data);
+  const permissions = new Set(role.permissions.map(({ key }) => key));
   return {
+    supabase,
     organization,
     role: role.name,
-    name: String(profile.data?.full_name ?? "Unnamed user"),
+    // Decides which buttons to show. The database checks every change again.
+    can: (permission: string) => permissions.has(permission),
+    name: z.string().nullish().parse(profile.data?.full_name),
   };
 });
 

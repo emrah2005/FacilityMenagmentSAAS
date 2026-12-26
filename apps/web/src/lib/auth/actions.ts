@@ -2,6 +2,8 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import type { ActionResult } from "@/lib/action-result";
+import { getTexts } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import {
   createCompanySchema,
@@ -11,31 +13,21 @@ import {
 } from "./schemas";
 import { requireUser } from "./session";
 
-export type ActionResult = { error?: string; success?: string };
-
-const invalid = { error: "Check the form and try again." };
-const notConnected = {
-  error: "The app is not connected to a database yet, so this cannot work.",
-};
-const unavailable = {
-  error: "Something went wrong on our side. Try again in a moment.",
-};
-const tooMany = { error: "Too many attempts. Wait a few minutes." };
-
 export async function signIn(input: unknown): Promise<ActionResult> {
-  const values = signInSchema.safeParse(input);
-  if (!values.success) return invalid;
+  const t = await getTexts();
+  const values = signInSchema(t).safeParse(input);
+  if (!values.success) return { error: t.errors.check };
   const supabase = await createClient();
-  if (!supabase) return notConnected;
+  if (!supabase) return { error: t.auth.errors.notConnected };
 
   const { error } = await supabase.auth.signInWithPassword(values.data);
   if (error) {
-    if (error.status === 429) return tooMany;
+    if (error.status === 429) return { error: t.auth.errors.tooMany };
     if (error.status && error.status >= 400 && error.status < 500) {
-      return { error: "The email or password is not correct." };
+      return { error: t.auth.errors.wrong };
     }
     console.error("Sign-in failed", error.code ?? error.name);
-    return unavailable;
+    return { error: t.errors.failed };
   }
   redirect("/overview");
 }
@@ -43,10 +35,11 @@ export async function signIn(input: unknown): Promise<ActionResult> {
 export async function requestPasswordReset(
   input: unknown,
 ): Promise<ActionResult> {
-  const values = forgotPasswordSchema.safeParse(input);
-  if (!values.success) return invalid;
+  const t = await getTexts();
+  const values = forgotPasswordSchema(t).safeParse(input);
+  if (!values.success) return { error: t.errors.check };
   const supabase = await createClient();
-  if (!supabase) return notConnected;
+  if (!supabase) return { error: t.auth.errors.notConnected };
 
   // Supabase ignores this address unless the project allows it, so a forged origin
   // cannot send the link to another site.
@@ -56,20 +49,18 @@ export async function requestPasswordReset(
     origin ? { redirectTo: `${origin}/auth/confirm` } : undefined,
   );
   if (error) {
-    if (error.status === 429) return tooMany;
+    if (error.status === 429) return { error: t.auth.errors.tooMany };
     console.error("Password reset request failed", error.code ?? error.name);
-    return unavailable;
+    return { error: t.errors.failed };
   }
   // The same answer for every address, so nobody can test who has an account.
-  return {
-    success:
-      "If an account uses this address, a link to choose a new password is on its way.",
-  };
+  return { success: t.auth.linkSent };
 }
 
 export async function resetPassword(input: unknown): Promise<ActionResult> {
-  const values = resetPasswordSchema.safeParse(input);
-  if (!values.success) return invalid;
+  const t = await getTexts();
+  const values = resetPasswordSchema(t).safeParse(input);
+  if (!values.success) return { error: t.errors.check };
   const { supabase } = await requireUser();
 
   const { error } = await supabase.auth.updateUser({
@@ -77,16 +68,16 @@ export async function resetPassword(input: unknown): Promise<ActionResult> {
   });
   if (error) {
     if (error.code === "same_password") {
-      return { error: "Choose a password you have not used before." };
+      return { error: t.auth.errors.samePassword };
     }
     if (error.code === "weak_password") {
-      return { error: "This password is too weak. Choose a longer one." };
+      return { error: t.auth.errors.weakPassword };
     }
     if (error.code === "reauthentication_needed") {
-      return { error: "Request a new link and try again." };
+      return { error: t.auth.errors.newLink };
     }
     console.error("Password change failed", error.code ?? error.name);
-    return unavailable;
+    return { error: t.errors.failed };
   }
   // Whoever knew the old password loses access.
   await supabase.auth.signOut({ scope: "others" });
@@ -94,8 +85,9 @@ export async function resetPassword(input: unknown): Promise<ActionResult> {
 }
 
 export async function createCompany(input: unknown): Promise<ActionResult> {
-  const values = createCompanySchema.safeParse(input);
-  if (!values.success) return invalid;
+  const t = await getTexts();
+  const values = createCompanySchema(t).safeParse(input);
+  if (!values.success) return { error: t.errors.check };
   const { supabase } = await requireUser();
 
   const { error } = await supabase.rpc("create_organization", {
@@ -104,10 +96,10 @@ export async function createCompany(input: unknown): Promise<ActionResult> {
   });
   if (error) {
     if (error.code === "23505") {
-      return { error: "Your account already belongs to a company." };
+      return { error: t.auth.errors.hasCompany };
     }
     console.error("Creating a company failed", error.code);
-    return unavailable;
+    return { error: t.errors.failed };
   }
   redirect("/overview");
 }

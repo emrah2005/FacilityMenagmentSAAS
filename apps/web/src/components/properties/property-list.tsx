@@ -1,19 +1,17 @@
 "use client";
 
-import { Building2, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { useState } from "react";
-import { Badge, type BadgeTone } from "@/components/ui/badge";
+import type { BadgeTone } from "@/components/ui/badge";
 import { controlClass } from "@/components/ui/form";
 import { EmptyState } from "@/components/ui/states";
 import { cn } from "@/lib/utils";
+import { staffTexts } from "@/lib/i18n/staff";
 import { filterProperties, type Property } from "./filter";
+import { PropertyCard } from "./property-card";
 
-const types: Record<Property["type"], { label: string; header: string }> = {
-  residential: { label: "Residential", header: "bg-primary-soft text-primary" },
-  commercial: { label: "Commercial", header: "bg-success-soft text-success" },
-  mixed: { label: "Mixed use", header: "bg-progress-soft text-progress" },
-  industrial: { label: "Industrial", header: "bg-warning-soft text-warning" },
-};
+// Shows invented data in the design preview, which is only in English.
+const t = staffTexts("en");
 
 const statuses: Record<Property["status"], { label: string; tone: BadgeTone }> =
   {
@@ -48,13 +46,15 @@ export function PropertyList({ properties }: { properties: Property[] }) {
           label="Property type"
           value={type}
           onChange={setType}
-          options={types}
+          options={t.properties.types}
         />
         <Filter
           label="Status"
           value={status}
           onChange={setStatus}
-          options={statuses}
+          options={Object.fromEntries(
+            Object.entries(statuses).map(([key, { label }]) => [key, label]),
+          )}
         />
       </div>
       <p className="mb-4 text-muted" role="status">
@@ -67,7 +67,19 @@ export function PropertyList({ properties }: { properties: Property[] }) {
       ) : (
         <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {shown.map((property) => (
-            <PropertyCard key={property.id} property={property} />
+            <PropertyCard
+              key={property.id}
+              property={property}
+              summary={`${t.properties.types[property.type]} · ${t.buildings.count(property.buildings)}`}
+              badge={statuses[property.status]}
+              figures={{
+                Units: property.units,
+                Occupancy: property.units
+                  ? `${Math.round((property.occupiedUnits / property.units) * 100)}%`
+                  : "None",
+                "Open requests": property.openRequests,
+              }}
+            />
           ))}
         </ul>
       )}
@@ -84,7 +96,7 @@ function Filter({
   label: string;
   value: string;
   onChange: (value: string) => void;
-  options: Record<string, { label: string }>;
+  options: Record<string, string>;
 }) {
   return (
     <select
@@ -96,55 +108,9 @@ function Filter({
       <option value="">{label}: all</option>
       {Object.entries(options).map(([key, option]) => (
         <option key={key} value={key}>
-          {option.label}
+          {option}
         </option>
       ))}
     </select>
-  );
-}
-
-function PropertyCard({ property }: { property: Property }) {
-  const type = types[property.type];
-  const status = statuses[property.status];
-  const occupancy = property.units
-    ? Math.round((property.occupiedUnits / property.units) * 100)
-    : null;
-
-  return (
-    <li className="overflow-hidden rounded-card border border-line bg-surface">
-      <div
-        className={cn("flex h-24 items-start justify-between p-4", type.header)}
-      >
-        <Building2 className="size-7" aria-hidden />
-        <span className="flex rounded-full ring-2 ring-surface">
-          <Badge tone={status.tone}>{status.label}</Badge>
-        </span>
-      </div>
-      <div className="p-5">
-        <h2 className="text-base font-semibold">{property.name}</h2>
-        <p className="mt-0.5 text-muted">{property.address}</p>
-        <p className="mt-2 text-xs text-muted">
-          {type.label} · {property.buildings}{" "}
-          {property.buildings === 1 ? "building" : "buildings"}
-        </p>
-        <dl className="mt-4 grid grid-cols-3 gap-3 border-t border-line pt-4">
-          <Figure label="Units" value={property.units} />
-          <Figure
-            label="Occupancy"
-            value={occupancy === null ? "None" : `${occupancy}%`}
-          />
-          <Figure label="Open requests" value={property.openRequests} />
-        </dl>
-      </div>
-    </li>
-  );
-}
-
-function Figure({ label, value }: { label: string; value: string | number }) {
-  return (
-    <div className="flex flex-col-reverse justify-end">
-      <dt className="text-xs text-muted">{label}</dt>
-      <dd className="text-base font-semibold tabular-nums">{value}</dd>
-    </div>
   );
 }

@@ -2,13 +2,15 @@
 
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/states";
+import { useTexts } from "@/lib/i18n/client";
 
 export default function AppError({ retry }: { retry: () => void }) {
+  const t = useTexts();
   return (
-    <EmptyState title="This page could not be loaded">
-      <p>Your data is safe. Try again, and contact us if it keeps happening.</p>
+    <EmptyState title={t.loadFailedTitle}>
+      <p>{t.loadFailed}</p>
       <Button className="mt-4" onClick={() => retry()}>
-        Try again
+        {t.tryAgain}
       </Button>
     </EmptyState>
   );

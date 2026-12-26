@@ -1,16 +1,21 @@
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
+import { getTexts } from "@/lib/i18n/server";
 import type { PriorityCount } from "./types";
 
-export function PriorityBreakdown({
+export async function PriorityBreakdown({
   priorities,
 }: {
   priorities: PriorityCount[];
 }) {
+  const t = await getTexts();
   const total = priorities.reduce((sum, item) => sum + item.count, 0);
   return (
     <Card>
-      <CardHeader title="Priority" description={`${total} open work orders`} />
+      <CardHeader
+        title={t.workOrders.priority}
+        description={t.overview.openCount(total)}
+      />
       <ul className="space-y-4">
         {priorities.map(({ label, count, tone }) => (
           <li key={label}>

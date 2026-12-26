@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Design preview" };
 
-const workspace = "Workspace" as const;
+const workspace = "Workspace";
 
 const navigation: NavigationItem[] = [
   {

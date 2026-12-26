@@ -1,37 +1,37 @@
 import { z } from "zod";
+import { text } from "@/lib/form-schemas";
+import type { StaffTexts } from "@/lib/i18n/staff";
 
 // Keep in step with minimum_password_length in supabase/config.jsonc.
 export const MIN_PASSWORD_LENGTH = 10;
 
-const email = z.email("Enter a valid email address").trim();
+const email = (t: StaffTexts) => z.email(t.auth.errors.email).trim();
 
-export const signInSchema = z.object({
-  email,
-  password: z.string().min(1, "Enter your password"),
-});
-
-export const forgotPasswordSchema = z.object({ email });
-
-export const resetPasswordSchema = z
-  .object({
-    password: z
-      .string()
-      .min(
-        MIN_PASSWORD_LENGTH,
-        `Use at least ${MIN_PASSWORD_LENGTH} characters`,
-      )
-      .max(72, "Use at most 72 characters"),
-    confirmation: z.string(),
-  })
-  .refine((value) => value.password === value.confirmation, {
-    path: ["confirmation"],
-    message: "The passwords are not the same",
+export const signInSchema = (t: StaffTexts) =>
+  z.object({
+    email: email(t),
+    password: z.string().min(1, t.auth.errors.password),
   });
 
-const name = (message: string) =>
-  z.string().trim().min(2, message).max(120, "Use at most 120 characters");
+export const forgotPasswordSchema = (t: StaffTexts) =>
+  z.object({ email: email(t) });
 
-export const createCompanySchema = z.object({
-  ownerName: name("Enter your full name"),
-  companyName: name("Enter the company name"),
-});
+export const resetPasswordSchema = (t: StaffTexts) =>
+  z
+    .object({
+      password: z
+        .string()
+        .min(MIN_PASSWORD_LENGTH, t.auth.errors.short(MIN_PASSWORD_LENGTH))
+        .max(72, t.errors.tooLong(72)),
+      confirmation: z.string(),
+    })
+    .refine((value) => value.password === value.confirmation, {
+      path: ["confirmation"],
+      message: t.auth.errors.different,
+    });
+
+export const createCompanySchema = (t: StaffTexts) =>
+  z.object({
+    ownerName: text(t, 2, 120, t.auth.errors.fullName),
+    companyName: text(t, 2, 120, t.auth.errors.companyName),
+  });

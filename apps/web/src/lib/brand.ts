@@ -1,3 +1,4 @@
-// Working name. Change it here once the founders choose the final name.
-export const APP_NAME = "Facility Management";
-export const APP_SHORT_NAME = "FM";
+// Name and wordmark from the TED brand kit. Change the name here only.
+export const APP_NAME = "TED Facility Management";
+export const WORDMARK = "TED";
+export const DESCRIPTOR = ["Facility", "Management"];

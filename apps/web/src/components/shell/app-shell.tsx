@@ -4,9 +4,10 @@ import {
   Navigation,
   type NavigationItem,
 } from "./navigation";
+import { getTexts } from "@/lib/i18n/server";
 import { Brand } from "./brand";
 
-export function AppShell({
+export async function AppShell({
   navigation,
   account,
   tools,
@@ -17,23 +18,24 @@ export function AppShell({
   tools?: ReactNode;
   children: ReactNode;
 }) {
+  const t = await getTexts();
   return (
     <div className="flex min-h-dvh">
       <a
         href="#content"
-        className="sr-only z-50 rounded-control bg-primary px-4 py-2 text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+        className="sr-only z-50 rounded-control bg-brand px-4 py-2 text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
       >
-        Skip to content
+        {t.skipToContent}
       </a>
-      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line bg-surface lg:flex">
-        <div className="p-5">
+      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line on-dark bg-surface text-ink lg:flex print:hidden">
+        <div className="px-5 py-6">
           <Brand />
         </div>
         <Navigation items={navigation} />
         <div className="mt-auto border-t border-line p-4">{account}</div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-line bg-surface px-4 sm:px-6">
+        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-line bg-surface px-4 sm:px-6 print:hidden">
           <MobileNavigation items={navigation}>{account}</MobileNavigation>
           {tools}
         </header>
