@@ -2,7 +2,7 @@
 
 Software for companies that manage residential buildings in North Macedonia.
 
-**Status:** Phase 1, project setup. No product features yet.
+**Status:** Phase 2, foundation. Sign-in, password reset and creating a company work. Signing in and creating a company have been used on the hosted Supabase project; password reset and the isolation tests have run only against a stand-in. Overview and Properties exist as a design preview with sample data.
 
 ## Start on your computer
 
@@ -14,7 +14,21 @@ pnpm install
 pnpm dev
 ```
 
-Open <http://localhost:3000>. Docker is needed only for the database commands.
+Open <http://localhost:3000>. Without a database nobody can sign in, but the sign-in page links to the design preview at `/preview/overview`. The preview exists only in development.
+
+### Connect the database
+
+1. Run `pnpm db:reset`, or `pnpm exec supabase start` the first time. This needs Docker.
+2. Copy `apps/web/.env.example` to `apps/web/.env.local` and fill in both values from `pnpm exec supabase status`.
+3. Create your first user in Supabase Studio under Authentication. Public sign-up is closed.
+4. Restart `pnpm dev`, open <http://localhost:3000> and sign in. The app then asks for your company.
+
+| Variable                               | Meaning                                       |
+| -------------------------------------- | --------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`             | Address of the Supabase project               |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publishable key. A secret key stops the build |
+
+On a hosted project, open Authentication, then URL Configuration. Set the Site URL to `http://localhost:3000` and add `http://localhost:3000/auth/confirm` to the redirect URLs. Request password resets from the app, not from the Supabase dashboard, because the dashboard link does not open our reset page. Supabase's built-in email is only for testing: connect an email service before customers use the app.
 
 Keep at least 15 GB free on the drive where Docker stores its data. Docker's storage can be damaged when that drive fills up.
 
@@ -48,3 +62,6 @@ Before the first browser test, run `pnpm --filter web exec playwright install --
 - [Decisions](docs/decisions/README.md)
 - [How we work](docs/workflows/development.md)
 - [Accounts and staging setup](docs/runbooks/accounts-and-staging.md)
+- [Interview guide for building managers](docs/research/manager-interview-guide.md)
+- [Product plan v2](docs/architecture/product-plan-v2.md)
+- [Database schema](docs/database/schema-proposal.md)

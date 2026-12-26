@@ -30,5 +30,7 @@ These steps need a founder's own login, so they cannot be done from the code. Gi
 
 ## 4. Done when
 
+- [ ] `pnpm db:start`, `pnpm db:lint` and `pnpm db:test` pass once on Supabase's own database image. On 24 December 2026 the security tests passed only on an embedded PostgreSQL, because Docker was not working.
+- [ ] The CI workflow has run successfully once on GitHub.
 - [ ] The staging address shows the setup page and `/api/health` returns `ok`.
 - [ ] Each founder has started the project on their own computer.
