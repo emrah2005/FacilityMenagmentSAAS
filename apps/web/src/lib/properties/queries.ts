@@ -96,6 +96,7 @@ export async function countRecords() {
 
 const propertySchema = z.object({
   id: z.string(),
+  updated_at: z.string(),
   name: z.string(),
   type: propertyType,
   address: z.string(),
@@ -108,6 +109,7 @@ const propertySchema = z.object({
 
 const buildingSchema = z.object({
   id: z.string(),
+  updated_at: z.string(),
   property_id: z.string(),
   name: z.string(),
   address: z.string().nullable(),
@@ -117,6 +119,7 @@ const buildingSchema = z.object({
 
 const spaceSchema = z.object({
   id: z.string(),
+  updated_at: z.string(),
   building_id: z.string(),
   kind: z.enum(["floor", "unit", "common_area"]),
   parent_id: z.string().nullable(),

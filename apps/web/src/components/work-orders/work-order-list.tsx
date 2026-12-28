@@ -6,7 +6,13 @@ import { priorityTones, statusTones } from "@/lib/work-orders/schemas";
 import { cn } from "@/lib/utils";
 import { formatDate, placeName } from "./format";
 
-export async function WorkOrderList({ rows }: { rows: WorkOrder[] }) {
+export async function WorkOrderList({
+  rows,
+  withDetails = false,
+}: {
+  rows: WorkOrder[];
+  withDetails?: boolean;
+}) {
   const t = await getTexts();
   return (
     <ul className="divide-y divide-line">
@@ -25,6 +31,11 @@ export async function WorkOrderList({ rows }: { rows: WorkOrder[] }) {
                   .filter(Boolean)
                   .join(" · ")}
               </p>
+              {withDetails && row.description && (
+                <p className="mt-1.5 line-clamp-2 break-words">
+                  {row.description}
+                </p>
+              )}
             </div>
             <div className="flex flex-wrap gap-2 lg:w-64">
               <Badge tone={priorityTones[row.priority]}>
@@ -35,9 +46,15 @@ export async function WorkOrderList({ rows }: { rows: WorkOrder[] }) {
               </Badge>
             </div>
             <div className="flex flex-wrap gap-x-4 text-xs lg:w-44 lg:flex-col">
-              <span className={row.assignee_name ? undefined : "text-muted"}>
-                {row.assignee_name ?? t.workOrders.nobodyAssigned}
-              </span>
+              {(row.assignee_name || !row.contractor_name) && (
+                <span className={row.assignee_name ? undefined : "text-muted"}>
+                  {row.assignee_name ?? t.workOrders.nobodyAssigned}
+                </span>
+              )}
+              {row.contractor_name && <span>{row.contractor_name}</span>}
+              {row.department_name && (
+                <span className="text-muted">{row.department_name}</span>
+              )}
               {row.due_on && (
                 <span
                   className={cn(

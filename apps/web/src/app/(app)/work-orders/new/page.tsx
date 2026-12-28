@@ -1,13 +1,16 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import {
+  ChooseProperty,
+  chosenProperty,
+} from "@/components/properties/choose-property";
 import { BackLink } from "@/components/ui/back-link";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { SelectField } from "@/components/ui/form";
 import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState } from "@/components/ui/states";
 import { placeOptions } from "@/components/work-orders/format";
 import { CreateWorkOrderForm } from "@/components/work-orders/forms";
+import { listAssetChoices } from "@/lib/assets/queries";
+import { workCategories } from "@/lib/assets/schemas";
 import { requireWorkspace } from "@/lib/auth/session";
 import { getTexts, titleIn } from "@/lib/i18n/server";
 import { listPlaces, listPropertyNames } from "@/lib/properties/queries";
@@ -18,16 +21,17 @@ export default async function NewWorkOrderPage({
   searchParams,
 }: PageProps<"/work-orders/new">) {
   const t = await getTexts();
-  const [{ property: wanted }, { can }, properties] = await Promise.all([
-    searchParams,
-    requireWorkspace(),
-    listPropertyNames(),
-  ]);
+  const [{ property: wanted, asset: wantedAsset }, { can }, properties] =
+    await Promise.all([searchParams, requireWorkspace(), listPropertyNames()]);
   if (!can("work_orders.create")) notFound();
-  const property =
-    properties.length === 1
-      ? properties[0]
-      : properties.find(({ id }) => id === wanted);
+  const property = chosenProperty(properties, wanted);
+  const [places, assets] = property
+    ? await Promise.all([
+        listPlaces(property.id),
+        listAssetChoices(property.id),
+      ])
+    : [[], []];
+  const asset = assets.find(({ id }) => id === wantedAsset);
 
   return (
     <div className="max-w-3xl">
@@ -48,39 +52,27 @@ export default async function NewWorkOrderPage({
       {property ? (
         <Card>
           <CreateWorkOrderForm
-            key={property.id}
+            key={`${property.id} ${asset?.id}`}
             propertyId={property.id}
-            places={placeOptions(t, await listPlaces(property.id))}
+            places={placeOptions(t, places)}
+            assets={assets.map(({ id, name }) => [id, name])}
+            values={
+              asset && {
+                asset: asset.id,
+                category: workCategories[asset.category],
+                location: [asset.building_id, asset.space_id]
+                  .filter(Boolean)
+                  .join(":"),
+              }
+            }
           />
         </Card>
-      ) : properties.length === 0 ? (
-        <EmptyState title={t.properties.none.active}>
-          {t.workOrders.needsProperty}{" "}
-          {can("properties.manage") && (
-            <Link
-              href="/properties/new"
-              className="text-primary hover:underline"
-            >
-              {t.workOrders.addPropertyFirst}
-            </Link>
-          )}
-        </EmptyState>
       ) : (
-        <Card>
-          <form action="/work-orders/new" className="grid gap-4">
-            <SelectField
-              label={t.properties.one}
-              name="property"
-              options={properties.map(({ id, name }): [string, string] => [
-                id,
-                name,
-              ])}
-            />
-            <div>
-              <Button type="submit">{t.workOrders.continue}</Button>
-            </div>
-          </form>
-        </Card>
+        <ChooseProperty
+          properties={properties}
+          action="/work-orders/new"
+          reason={t.workOrders.needsProperty}
+        />
       )}
     </div>
   );

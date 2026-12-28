@@ -1,10 +1,10 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { BackLink } from "@/components/ui/back-link";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { ConfirmButton } from "@/components/ui/confirm-button";
+import { Fact } from "@/components/ui/fact";
 import { PageHeader } from "@/components/ui/page-header";
 import { SavedNotice } from "@/components/ui/saved-notice";
 import {
@@ -12,20 +12,36 @@ import {
   formatDateTime,
   placeName,
 } from "@/components/work-orders/format";
-import { AssignForm, CommentForm } from "@/components/work-orders/forms";
+import { AssignForm } from "@/components/work-orders/assign-form";
+import { CommentForm } from "@/components/work-orders/forms";
 import { History } from "@/components/work-orders/history";
 import { Messages } from "@/components/work-orders/messages";
-import { requireWorkspace } from "@/lib/auth/session";
+import { Photos } from "@/components/work-orders/photos";
+import { Expenses } from "@/components/contractors/expenses";
+import {
+  ContractorChoiceForm,
+  ExpenseForm,
+} from "@/components/contractors/forms";
+import { requireUser, requireWorkspace } from "@/lib/auth/session";
+import {
+  listContractorChoices,
+  listContractorsOfWork,
+  listExpenses,
+} from "@/lib/contractors/queries";
+import { listDepartments, today } from "@/lib/employees/queries";
 import { getTexts, titleIn } from "@/lib/i18n/server";
 import { changeStatus } from "@/lib/work-orders/actions";
 import {
+  findVersion,
   findWorkOrder,
   HISTORY_SIZE,
-  listCandidates,
   listComments,
   listEvents,
+  listPeople,
+  listPhotos,
   listRequests,
   listSteps,
+  listTeam,
 } from "@/lib/work-orders/queries";
 import {
   isFinal,
@@ -43,20 +59,43 @@ export default async function WorkOrderPage({
 }: PageProps<"/work-orders/[id]">) {
   const t = await getTexts();
   const [{ id }, { saved }] = await Promise.all([params, searchParams]);
-  const [{ can }, order] = await Promise.all([
+  const version = await findVersion(id);
+  const [{ can }, user, order] = await Promise.all([
     requireWorkspace(),
+    requireUser(),
     findWorkOrder(id),
   ]);
   const w = t.workOrders;
   const canManage = can("work_orders.manage");
   const canAssign =
     canManage && !isFinal(order.status) && order.status !== "resolved";
-  const [steps, events, people, comments, requests] = await Promise.all([
+  const canPay = can("expenses.read");
+  const [
+    steps,
+    team,
+    events,
+    people,
+    departments,
+    comments,
+    requests,
+    photos,
+    contractors,
+    expenses,
+    payees,
+  ] = await Promise.all([
     listSteps(id),
+    listTeam(id),
     listEvents(id),
-    canAssign ? listCandidates(id) : [],
+    canAssign ? listPeople(id) : [],
+    canAssign ? listDepartments() : [],
     listComments(id),
     canManage ? listRequests(id) : [],
+    listPhotos(id),
+    canAssign && can("contractors.read")
+      ? listContractorChoices(order.contractor_id)
+      : [],
+    canPay ? listExpenses("work_order_id", id) : [],
+    can("expenses.manage") ? listContractorsOfWork(id) : [],
   ]);
 
   const hasReporter = events.some(
@@ -128,11 +167,86 @@ export default async function WorkOrderPage({
               <Fact label={w.assignedTo}>
                 {order.assignee_name ?? w.nobody}
               </Fact>
+              {order.contractor_name && (
+                <Fact label={t.contractors.one}>
+                  {can("contractors.read") ? (
+                    <Link
+                      href={`/contractors/${order.contractor_id}`}
+                      className="text-primary hover:underline"
+                    >
+                      {order.contractor_name}
+                    </Link>
+                  ) : (
+                    order.contractor_name
+                  )}
+                </Fact>
+              )}
+              {order.asset_name && (
+                <Fact label={t.assets.one}>
+                  <Link
+                    href={`/assets/${order.asset_id}`}
+                    className="text-primary hover:underline"
+                  >
+                    {order.asset_name}
+                  </Link>
+                </Fact>
+              )}
+              {order.maintenance_plan_id && (
+                <Fact label={t.maintenance.title}>
+                  {can("maintenance.read") ? (
+                    <Link
+                      href={`/maintenance/${order.maintenance_plan_id}`}
+                      className="text-primary hover:underline"
+                    >
+                      {t.maintenance.one}
+                    </Link>
+                  ) : (
+                    t.maintenance.automatic
+                  )}
+                </Fact>
+              )}
+              {team.length > 0 && (
+                <Fact label={w.team}>
+                  {team.map(({ name }) => name ?? w.unknownPerson).join(", ")}
+                </Fact>
+              )}
+              <Fact label={t.departments.one}>
+                {order.department_name ?? t.notSet}
+              </Fact>
               <Fact label={w.addedOn}>
                 {formatDateTime(t, order.created_at)}
               </Fact>
             </dl>
           </Card>
+          <Card>
+            <CardHeader title={w.photos.title} />
+            <Photos
+              id={id}
+              photos={photos}
+              hasReporter={hasReporter}
+              canRemove={(photo) => canManage || photo.uploaded_by === user.id}
+            />
+          </Card>
+          {canPay && (
+            <Card>
+              <CardHeader title={t.expenses.title} />
+              <Expenses
+                expenses={expenses}
+                canManage={can("expenses.manage")}
+              />
+              {can("expenses.manage") &&
+                (payees.length > 0 ? (
+                  <ExpenseForm
+                    owner={{ workOrder: id, property: order.property_id }}
+                    choices={payees}
+                    chosen={order.contractor_id}
+                    today={today()}
+                  />
+                ) : (
+                  <p className="text-muted">{t.expenses.needsContractor}</p>
+                ))}
+            </Card>
+          )}
           <Card>
             <CardHeader title={w.messages} />
             {/* A new key after each message empties the form. */}
@@ -152,7 +266,10 @@ export default async function WorkOrderPage({
                   : undefined
               }
             />
-            <History events={events} />
+            <History
+              events={events}
+              isPlanned={order.maintenance_plan_id !== null}
+            />
           </Card>
         </div>
 
@@ -161,7 +278,7 @@ export default async function WorkOrderPage({
             <CardHeader title={w.nextStep} />
             {steps.length === 0 ? (
               <p className="text-muted">
-                {canAssign && !order.assignee_id
+                {canAssign && !order.assignee_id && !order.contractor_id
                   ? w.assignToContinue
                   : w.nothingToDo}
               </p>
@@ -231,31 +348,51 @@ export default async function WorkOrderPage({
           {canAssign && (
             <Card>
               <CardHeader title={w.assign} />
-              {people.length === 0 ? (
-                <p className="text-muted">{w.noCandidates}</p>
-              ) : (
-                <AssignForm
+              {/* A new key after each change starts the form with the stored values. */}
+              <AssignForm
+                key={version}
+                id={id}
+                version={version}
+                people={people}
+                departments={departments
+                  .filter(
+                    ({ id, is_active }) =>
+                      is_active || id === order.department_id,
+                  )
+                  .map(({ id, name }) => [id, name])}
+                department={order.department_id ?? ""}
+                member={order.assignee_id ?? ""}
+                team={team}
+                hasStarted={order.status === "in_progress"}
+              />
+            </Card>
+          )}
+          {canAssign && can("contractors.read") && (
+            <Card>
+              <CardHeader
+                title={t.contractors.choose}
+                description={t.contractors.chooseText}
+              />
+              {contractors.length > 0 ? (
+                <ContractorChoiceForm
+                  key={version}
                   id={id}
-                  current={order.assignee_id ?? ""}
-                  people={people.map(({ id, name, role }) => [
-                    id,
-                    `${name} (${t.roles[role] ?? role})`,
-                  ])}
+                  version={version}
+                  contractors={contractors}
+                  contractor={order.contractor_id ?? ""}
                 />
+              ) : (
+                <Link
+                  href="/contractors"
+                  className="text-primary hover:underline"
+                >
+                  {t.contractors.title}
+                </Link>
               )}
             </Card>
           )}
         </div>
       </div>
     </>
-  );
-}
-
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-muted">{label}</dt>
-      <dd className="mt-0.5 break-words">{children}</dd>
-    </div>
   );
 }

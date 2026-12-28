@@ -27,6 +27,14 @@ One row per important decision. Add a separate file when the reasons need more s
 | 21  | 2026-12-26 | Technicians see only work assigned to them or added by them                                                                                                                                            | Accepted       |
 | 22  | 2026-12-26 | The app uses the name, logo, colours and fonts of the TED brand kit in Canva. Replaces the working name of decision 15 and the colours estimated from Figma                                            | Accepted       |
 | 23  | 2026-12-26 | Staff screens open in Macedonian; each person can switch to English                                                                                                                                    | Proposed       |
+| 24  | 2026-12-26 | An edit is refused when somebody else changed the record meanwhile. The person reloads and enters it again; nothing is merged automatically                                                            | Proposed       |
+| 25  | 2026-12-26 | Deleting a login removes the name from histories. The company's records stay, and the last person's company is suspended                                                                               | Proposed       |
+| 26  | 2026-12-26 | One lead and any number of helpers. Only the lead can finish the work                                                                                                                                  | Proposed       |
+| 27  | 2026-12-26 | An invitation is a link that the manager sends. The account belongs to the confirmed email address; no service-role key is used                                                                        | Proposed       |
+| 28  | 2026-12-26 | Notifications are stored in the database first. Email and push are later sent from a queue                                                                                                             | Proposed       |
+| 29  | 2026-12-27 | Contractors get no login at first. A manager assigns the work and takes the steps for them                                                                                                             | Proposed       |
+| 30  | 2026-12-27 | Costs are never changed or deleted, only cancelled with a reason. Amounts are in denars for now                                                                                                        | Proposed       |
+| 31  | 2026-12-27 | A maintenance plan creates its next work order only when the earlier one is finished. The database does it every hour with `pg_cron`                                                                   | Proposed       |
 
 Reasons are in the [architecture document](../architecture/architecture-proposal.md) and [product plan v2](../architecture/product-plan-v2.md).
 

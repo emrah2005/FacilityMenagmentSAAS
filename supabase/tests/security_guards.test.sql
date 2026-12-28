@@ -3,7 +3,7 @@
 -- transaction that is rolled back, to prove that the checks detect it.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(18);
 
 -- Tables that legitimately have no organization_id. Every addition needs a review.
 create temporary table shared_tables (name text primary key) on commit drop;
@@ -12,7 +12,9 @@ insert into shared_tables values ('organizations'), ('profiles'), ('permissions'
 -- The only functions for visitors without an account. Every addition needs a review.
 create temporary table visitor_functions (name text primary key) on commit drop;
 insert into visitor_functions values
-  ('read_qr_code'), ('submit_request'), ('track_request'), ('reply_to_request');
+  ('read_qr_code'), ('submit_request'), ('track_request'), ('reply_to_request'),
+  ('add_request_photo'), ('photo_is_expected'), ('visitor_may_see_photo'),
+  ('read_invitation');
 
 prepare tables_without_rls as
   select c.relname from pg_class c
@@ -94,6 +96,12 @@ select is_empty('views_that_bypass_rls', 'views respect RLS');
 select is_empty('raised_functions_in_public', 'no raised-rights functions are exposed');
 select is_empty('raised_functions_without_search_path', 'raised-rights functions fix search_path');
 select is_empty('functions_open_to_anonymous', 'anonymous users can run only the reviewed functions');
+
+select is_empty('select id from storage.buckets where public', 'no storage bucket is public');
+select is_empty(
+  $$select polname from pg_policy where polrelid = 'storage.buckets'::regclass$$,
+  'nobody can change or list the buckets'
+);
 
 -- Part 2: break each rule
 create table public.guard_parent (

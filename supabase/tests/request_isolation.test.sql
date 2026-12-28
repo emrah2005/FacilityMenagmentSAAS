@@ -12,7 +12,7 @@ begin
     execute format('grant execute on function %s to anon, authenticated', test_function);
   end loop;
 end $$;
-select plan(58);
+select plan(66);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'ana@example.test'),
@@ -189,8 +189,76 @@ select isnt(public.read_qr_code((select token from public.qr_codes)), null, 'the
 select lives_ok($$select public.change_work_order_status(pg_temp.id_of('order'), 'cancelled', 'Twice')$$, 'cancelled');
 select throws_ok($$select public.reply_to_request(repeat('a', 64), 'Hello')$$, '55000', null, 'no answers to a finished request');
 
+-- One misused code. Company A has a second code in the same property and one in another.
+insert into ids (name, id) select 'A second', public.create_property(
+  pg_temp.id_of('A'), 'Second', 'residential', 'Street 3', 'Skopje', 'MK', one_building => true, floor_count => 1);
+insert into public.qr_codes (organization_id, property_id) values
+  (pg_temp.id_of('A'), pg_temp.id_of('A property')), (pg_temp.id_of('A'), pg_temp.id_of('A second'));
+insert into ids select 'A neighbour code', id, token from public.qr_codes
+where property_id = pg_temp.id_of('A property') and building_id is null;
+insert into ids select 'A second code', id, token from public.qr_codes where property_id = pg_temp.id_of('A second');
+reset role;
+update ids set token = (select token from public.qr_codes q where q.id = ids.id) where name = 'A code';
+create function pg_temp.add_reports(code text, amount int, age interval) returns void language sql as $$
+  insert into public.maintenance_requests
+    (organization_id, property_id, work_order_id, qr_code_id, description, key_hash, created_at)
+  select q.organization_id, q.property_id,
+    (select w.id from public.work_orders w where w.property_id = q.property_id limit 1),
+    q.id, 'Old report', gen_random_uuid()::text, now() - age
+  from public.qr_codes q, generate_series(1, amount)
+  where q.id = pg_temp.id_of(code);
+$$;
+delete from public.maintenance_requests;
+insert into public.work_orders (organization_id, property_id, title, category)
+values (pg_temp.id_of('A'), pg_temp.id_of('A second'), 'Lamp', 'electrical');
+
+select pg_temp.add_reports('A code', 29, '2 hours');
+set local role anon;
+select lives_ok(
+  $$select public.submit_request(pg_temp.token_of('A code'), repeat('c1', 32), 'The lift is stuck', 'elevator')$$,
+  'the 30th report of a day is accepted');
+select throws_ok(
+  $$select public.submit_request(pg_temp.token_of('A code'), repeat('c2', 32), 'The lift is stuck', 'elevator')$$,
+  '54000', null, 'the 31st report of a day through one code is refused');
+select lives_ok(
+  $$select public.submit_request(pg_temp.token_of('A neighbour code'), repeat('c3', 32), 'The lift is stuck', 'elevator')$$,
+  'another code in the same property still works');
+reset role;
+select pg_temp.add_reports('A neighbour code', 28, '2 hours');
+insert into public.qr_codes (organization_id, property_id, is_active)
+select pg_temp.id_of('A'), pg_temp.id_of('A property'), false from generate_series(1, 2);
+insert into ids (name, id) select 'A old code ' || row_number() over (), id from public.qr_codes where not is_active;
+select pg_temp.add_reports('A old code 1', 30, '2 hours');
+select pg_temp.add_reports('A old code 2', 11, '2 hours');
+set local role anon;
+select throws_ok(
+  $$select public.submit_request(pg_temp.token_of('A neighbour code'), repeat('c4', 32), 'The lift is stuck', 'elevator')$$,
+  '54000', null, 'a property takes at most 100 reports a day');
+select lives_ok(
+  $$select public.submit_request(pg_temp.token_of('A second code'), repeat('c5', 32), 'The lift is stuck', 'elevator')$$,
+  'other properties of the company still work');
+reset role;
+update public.maintenance_requests set created_at = created_at - interval '1 day';
+set local role anon;
+select lives_ok(
+  $$select public.submit_request(pg_temp.token_of('A code'), repeat('c6', 32), 'The lift is stuck', 'elevator')$$,
+  'the next day the code works again');
+reset role;
+select pg_temp.add_reports('A code', 1999, '2 hours');
+update public.organizations set public_reporting_enabled = true where id = pg_temp.id_of('B');
+set local role anon;
+select throws_ok(
+  $$select public.submit_request(pg_temp.token_of('A second code'), repeat('c7', 32), 'The lift is stuck', 'elevator')$$,
+  '54000', null, 'a company takes at most 2000 reports a day');
+select lives_ok(
+  $$select public.submit_request(pg_temp.token_of('B code'), repeat('c8', 32), 'The lift is stuck', 'elevator')$$,
+  'other companies are not affected by the limits');
+
 reset role;
 update public.organizations set status = 'suspended' where id = pg_temp.id_of('A');
+insert into public.maintenance_requests (organization_id, property_id, work_order_id, qr_code_id, description, key_hash)
+select organization_id, property_id, pg_temp.id_of('order'), id, 'The lift is stuck', private.key_hash(repeat('a', 64))
+from public.qr_codes where id = pg_temp.id_of('A code');
 set local role anon;
 select is(public.track_request(repeat('a', 64)), null, 'a suspended company shows nothing');
 

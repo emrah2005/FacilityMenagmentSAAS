@@ -1,28 +1,38 @@
 "use client";
 
+import { useState } from "react";
+import { PhotoUpload } from "@/components/photos/photo-upload";
 import { ActionForm } from "@/components/ui/action-form";
+import { SelectField } from "@/components/ui/form";
 import {
   addComment,
-  assignWorkOrder,
+  addPhoto,
   createWorkOrder,
   updateWorkOrder,
 } from "@/lib/work-orders/actions";
 import { useTexts } from "@/lib/i18n/client";
 import type { StaffTexts } from "@/lib/i18n/staff";
-import {
-  assignSchema,
-  commentSchema,
-  workOrderSchema,
-} from "@/lib/work-orders/schemas";
+import { commentSchema, workOrderSchema } from "@/lib/work-orders/schemas";
 
 export type PlaceOptions = [value: string, name: string][];
 
 type Values = Record<
-  "title" | "category" | "priority" | "location" | "dueOn" | "description",
+  | "title"
+  | "category"
+  | "priority"
+  | "location"
+  | "asset"
+  | "dueOn"
+  | "description",
   string
 >;
 
-const fields = (t: StaffTexts, places: PlaceOptions, values?: Values) => [
+const fields = (
+  t: StaffTexts,
+  places: PlaceOptions,
+  assets: PlaceOptions,
+  values?: Partial<Values>,
+) => [
   {
     name: "title" as const,
     label: t.workOrders.what,
@@ -35,6 +45,13 @@ const fields = (t: StaffTexts, places: PlaceOptions, values?: Values) => [
     type: "select" as const,
     options: places,
     value: values?.location,
+  },
+  {
+    name: "asset" as const,
+    label: t.optional(t.assets.forWork),
+    type: "select" as const,
+    options: [["", t.assets.noneForWork] as [string, string], ...assets],
+    value: values?.asset,
   },
   {
     name: "category" as const,
@@ -68,9 +85,13 @@ const fields = (t: StaffTexts, places: PlaceOptions, values?: Values) => [
 export function CreateWorkOrderForm({
   propertyId,
   places,
+  assets,
+  values,
 }: {
   propertyId: string;
   places: PlaceOptions;
+  assets: PlaceOptions;
+  values?: Partial<Values>;
 }) {
   const t = useTexts();
   return (
@@ -79,18 +100,22 @@ export function CreateWorkOrderForm({
       schema={workOrderSchema(t)}
       action={createWorkOrder.bind(null, propertyId)}
       submitLabel={t.workOrders.add}
-      fields={fields(t, places)}
+      fields={fields(t, places, assets, values)}
     />
   );
 }
 
 export function EditWorkOrderForm({
   id,
+  version,
   places,
+  assets,
   values,
 }: {
   id: string;
+  version: string;
   places: PlaceOptions;
+  assets: PlaceOptions;
   values: Values;
 }) {
   const t = useTexts();
@@ -98,37 +123,9 @@ export function EditWorkOrderForm({
     <ActionForm
       columns
       schema={workOrderSchema(t)}
-      action={updateWorkOrder.bind(null, id)}
+      action={updateWorkOrder.bind(null, id, version)}
       submitLabel={t.saveChanges}
-      fields={fields(t, places, values)}
-    />
-  );
-}
-
-export function AssignForm({
-  id,
-  people,
-  current,
-}: {
-  id: string;
-  people: [id: string, name: string][];
-  current: string;
-}) {
-  const t = useTexts();
-  return (
-    <ActionForm
-      schema={assignSchema(t)}
-      action={assignWorkOrder.bind(null, id)}
-      submitLabel={current ? t.workOrders.changePerson : t.workOrders.assign}
-      fields={[
-        {
-          name: "member",
-          label: t.workOrders.person,
-          type: "select",
-          options: [["", t.workOrders.choosePerson], ...people],
-          value: people.some(([person]) => person === current) ? current : "",
-        },
-      ]}
+      fields={fields(t, places, assets, values)}
     />
   );
 }
@@ -159,5 +156,32 @@ export function CommentForm({
         },
       ]}
     />
+  );
+}
+
+export function PhotoForm({
+  id,
+  hasReporter,
+}: {
+  id: string;
+  hasReporter: boolean;
+}) {
+  const t = useTexts();
+  const [visibility, setVisibility] = useState("staff");
+  return (
+    <div className="space-y-4">
+      {hasReporter && (
+        <SelectField
+          label={t.workOrders.photos.whoSees}
+          options={t.workOrders.visibilities}
+          value={visibility}
+          onChange={(event) => setVisibility(event.target.value)}
+        />
+      )}
+      <PhotoUpload
+        texts={{ ...t.workOrders.photos, offline: t.offline }}
+        action={addPhoto.bind(null, id, visibility)}
+      />
+    </div>
   );
 }

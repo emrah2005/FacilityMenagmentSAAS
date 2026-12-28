@@ -4,8 +4,10 @@ import { getSupabaseConfig } from "@/lib/supabase/config";
 
 // Every other page needs a signed-in user. New pages are therefore protected by default.
 const publicPaths = ["/sign-in", "/forgot-password", "/auth/confirm"];
-// Residents open these without an account. The long key in the address is the access.
-const residentPath = /^\/(report|track)\/[0-9a-f]{64}$/;
+// Residents, and people who were invited, open these without an account. The long key in
+// the address is the access.
+const keyPath =
+  /^\/((report|invite)\/[0-9a-f]{64}|track\/[0-9a-f]{64}(\/photos\/[0-9a-f-]{36})?)$/;
 
 // Refreshes the session and redirects early. It is not the security boundary:
 // pages check the user again, and the database decides what each user may read.
@@ -17,7 +19,7 @@ export async function proxy(request: NextRequest) {
       : new NextResponse("Not found", { status: 404 });
   }
 
-  if (residentPath.test(pathname)) return NextResponse.next();
+  if (keyPath.test(pathname)) return NextResponse.next();
 
   let response = NextResponse.next({ request });
   const config = getSupabaseConfig();

@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/states";
 import { WorkOrderList } from "@/components/work-orders/work-order-list";
 import { requireWorkspace } from "@/lib/auth/session";
+import { listDepartments } from "@/lib/employees/queries";
 import { getTexts, titleIn } from "@/lib/i18n/server";
 import { listPropertyNames } from "@/lib/properties/queries";
 import {
@@ -24,13 +25,18 @@ export default async function WorkOrdersPage({
   const filter = listFilterSchema.parse(await searchParams);
   const { can } = await requireWorkspace();
   if (!can("work_orders.read") && !can("work_orders.work")) notFound();
-  const [{ workOrders, total }, properties] = await Promise.all([
+  const [{ workOrders, total }, properties, departments] = await Promise.all([
     listWorkOrders(filter),
     listPropertyNames(),
+    listDepartments(),
   ]);
   const filtered =
     Boolean(
-      filter.search || filter.priority || filter.assignee || filter.property,
+      filter.search ||
+      filter.priority ||
+      filter.assignee ||
+      filter.property ||
+      filter.department,
     ) ||
     filter.status !== "open" ||
     filter.page > 1;
@@ -84,6 +90,15 @@ export default async function WorkOrdersPage({
           options={[
             ["", t.workOrders.allProperties],
             ...properties.map(({ id, name }): [string, string] => [id, name]),
+          ]}
+        />
+        <Choice
+          name="department"
+          label={t.departments.one}
+          value={filter.department}
+          options={[
+            ["", t.employees.allDepartments],
+            ...departments.map(({ id, name }): [string, string] => [id, name]),
           ]}
         />
         <Choice

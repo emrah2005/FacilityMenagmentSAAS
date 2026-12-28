@@ -9,6 +9,7 @@ export const categorySchema = keysOf(keys.categories);
 export const prioritySchema = keysOf(keys.priorities);
 export const statusSchema = keysOf(keys.statuses);
 
+export type Category = z.infer<typeof categorySchema>;
 export type Priority = z.infer<typeof prioritySchema>;
 export type Status = z.infer<typeof statusSchema>;
 
@@ -101,12 +102,23 @@ export const workOrderSchema = (t: StaffTexts) =>
     category: categorySchema,
     priority: prioritySchema,
     location: location(t),
+    asset: optional(z.uuid(t.workOrders.errors.place)),
     dueOn: optional(z.iso.date(t.workOrders.errors.date)),
     description: optionalText(t, 5000),
   });
 
 export const assignSchema = (t: StaffTexts) =>
-  z.object({ member: z.uuid(t.workOrders.choosePerson) });
+  z
+    .object({
+      department: optional(z.uuid()),
+      member: optional(z.uuid()),
+      // The people who help. The list is complete: whoever is missing leaves the team.
+      team: z.array(z.uuid()).max(50),
+      reason: optionalText(t, 2000),
+    })
+    .refine(({ department, member }) => department || member, {
+      error: t.workOrders.errors.choose,
+    });
 export const commentSchema = (t: StaffTexts) =>
   z.object({
     body: text(t, 1, 2000, t.workOrders.errors.message),

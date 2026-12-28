@@ -56,8 +56,17 @@ export const getWorkspace = cache(async () => {
   };
 });
 
+// True for somebody who was deactivated. Row Level Security hides their company, so
+// without this question they would look like a new user.
+export const isAccessOff = cache(async () => {
+  const { supabase } = await requireUser();
+  const { data, error } = await supabase.rpc("is_access_off");
+  if (error) throw error;
+  return z.boolean().parse(data);
+});
+
 export async function requireWorkspace() {
   const workspace = await getWorkspace();
-  if (!workspace) redirect("/welcome");
+  if (!workspace) redirect((await isAccessOff()) ? "/no-access" : "/welcome");
   return workspace;
 }

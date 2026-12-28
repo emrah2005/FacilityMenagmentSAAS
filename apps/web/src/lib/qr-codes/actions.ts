@@ -1,9 +1,9 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { ActionResult } from "@/lib/action-result";
 import { requireWorkspace } from "@/lib/auth/session";
+import { goTo } from "@/lib/go-to";
 import { getTexts } from "@/lib/i18n/server";
 import type { StaffTexts } from "@/lib/i18n/staff";
 import { qrCodeSchema } from "./schemas";
@@ -39,7 +39,7 @@ export async function createQrCode(
     ...values.data.location,
   });
   if (error) return explain(t, error);
-  redirect(listPath(propertyId, "added"));
+  goTo(listPath(propertyId, "added"));
 }
 
 export async function setQrCodeActive(
@@ -59,7 +59,7 @@ export async function setQrCodeActive(
     .select("id");
   if (error) return explain(t, error);
   if (!data.length) return { error: t.qrCodes.errors.refused };
-  redirect(listPath(propertyId, "code"));
+  goTo(listPath(propertyId, "code"));
 }
 
 export async function renewQrCode(
@@ -71,7 +71,7 @@ export async function renewQrCode(
   const { supabase } = await requireWorkspace();
   const { error } = await supabase.rpc("renew_qr_code", { qr_code: id });
   if (error) return explain(t, error);
-  redirect(listPath(propertyId, "code"));
+  goTo(listPath(propertyId, "code"));
 }
 
 export async function setReporting(
@@ -89,5 +89,5 @@ export async function setReporting(
     .select("id");
   if (error) return explain(t, error);
   if (!data.length) return { error: t.qrCodes.errors.refused };
-  redirect(listPath(propertyId, "reporting"));
+  goTo(listPath(propertyId, "reporting"));
 }

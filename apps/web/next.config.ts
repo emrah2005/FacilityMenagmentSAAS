@@ -18,6 +18,8 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["192.168.*.*"],
   // By default the dev server prints what forms send, including passwords.
   logging: { serverFunctions: false },
+  // A document of at most 4 MB, and the rest of the form.
+  experimental: { serverActions: { bodySizeLimit: "4.5mb" } },
   turbopack: {
     rules: {
       "*.css": {

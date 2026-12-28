@@ -20,15 +20,42 @@ function describe(t: StaffTexts, event: WorkOrderEvent) {
       .join(", ")}`;
   }
   if (event.type === "assigned") {
-    return [events.assigned(event.assignee_name), status]
+    return [
+      event.assignee_id || !event.department_name
+        ? events.assigned(event.assignee_name)
+        : null,
+      event.department_name && events.department(event.department_name),
+      status,
+    ]
       .filter(Boolean)
       .join(" · ");
   }
+  if (event.type === "contractor") {
+    return [t.contractors.event(event.contractor_name), status]
+      .filter(Boolean)
+      .join(" · ");
+  }
+  if (event.type === "team_added") return events.joined(event.assignee_name);
+  if (event.type === "team_removed") return events.left(event.assignee_name);
   return status;
 }
 
-export async function History({ events }: { events: WorkOrderEvent[] }) {
+export async function History({
+  events,
+  isPlanned,
+}: {
+  events: WorkOrderEvent[];
+  isPlanned: boolean;
+}) {
   const t = await getTexts();
+  const actor = (event: WorkOrderEvent) => {
+    if (event.actor_name) return event.actor_name;
+    // A maintenance plan does its first steps with nobody signed in.
+    if (isPlanned && !event.actor_id) return t.maintenance.automatic;
+    return event.type === "created"
+      ? t.workOrders.resident
+      : t.workOrders.unknownPerson;
+  };
   return (
     <ol className="space-y-4">
       {events.map((event) => (
@@ -38,11 +65,7 @@ export async function History({ events }: { events: WorkOrderEvent[] }) {
             <p className="mt-1 break-words whitespace-pre-line">{event.note}</p>
           )}
           <p className="mt-0.5 text-xs text-muted">
-            {event.actor_name ??
-              (event.type === "created"
-                ? t.workOrders.resident
-                : t.workOrders.unknownPerson)}{" "}
-            ·{" "}
+            {actor(event)} ·{" "}
             <time dateTime={event.created_at}>
               {formatDateTime(t, event.created_at)}
             </time>

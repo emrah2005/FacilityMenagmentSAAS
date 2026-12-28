@@ -35,6 +35,18 @@ const mk = {
   you: "Вие",
   manager: "Управител",
   reply: "Порака до управителот",
+  photos: {
+    title: "Фотографии",
+    add: "Додај фотографии",
+    hint: "Фотографијата му помага на управителот. Избегнувајте лица и лични податоци.",
+    added: "Фотографиите се испратени.",
+    sending: (current: number, all: number) =>
+      `Се испраќа ${current} од ${all}…`,
+    unreadable: (name: string) =>
+      `„${name}“ не може да се отвори како фотографија.`,
+    refused: "Оваа датотека не е фотографија или е преголема.",
+    limit: "За оваа пријава не може да се додадат повеќе фотографии.",
+  },
   statuses: {
     received: "Примена",
     in_review: "Се разгледува",
@@ -61,7 +73,8 @@ const mk = {
     phone: "Внесете важечки телефонски број",
     message: "Напишете порака",
     check: "Проверете ги полињата и обидете се повторно.",
-    limit: "Има премногу пријави во моментов. Обидете се повторно за еден час.",
+    limit:
+      "Има премногу пријави во моментов. Обидете се повторно подоцна. Ако е итно, јавете се кај управителот.",
     inactive: "Овој код повеќе не е активен. Јавете се кај управителот.",
     finished: "Оваа пријава е завршена и не прима нови пораки.",
     failed: "Настана грешка кај нас. Обидете се повторно малку подоцна.",
@@ -106,6 +119,16 @@ const en: ResidentTexts = {
   you: "You",
   manager: "Manager",
   reply: "Message to the manager",
+  photos: {
+    title: "Photos",
+    add: "Add photos",
+    hint: "A photo helps the manager. Avoid faces and personal details.",
+    added: "Your photos were sent.",
+    sending: (current, all) => `Sending ${current} of ${all}…`,
+    unreadable: (name) => `"${name}" cannot be opened as a photo.`,
+    refused: "This file is not a photo, or it is too large.",
+    limit: "No more photos can be added to this report.",
+  },
   statuses: {
     received: "Received",
     in_review: "Being reviewed",
@@ -132,7 +155,8 @@ const en: ResidentTexts = {
     phone: "Enter a valid phone number",
     message: "Write a message",
     check: "Check the form and try again.",
-    limit: "There are too many reports right now. Try again in an hour.",
+    limit:
+      "There are too many reports right now. Try again later. If it is urgent, call the building manager.",
     inactive: "This code is no longer active. Please contact the manager.",
     finished: "This report is finished and takes no new messages.",
     failed: "Something went wrong on our side. Try again in a moment.",

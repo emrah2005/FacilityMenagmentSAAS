@@ -49,6 +49,7 @@ export default async function UnitPage({ params }: PageProps<"/units/[id]">) {
         {can("properties.manage") ? (
           <EditUnitForm
             id={id}
+            version={unit.updated_at}
             floors={floors.map((floor) => [
               floor.id,
               t.floors.name(floor.level ?? 0),

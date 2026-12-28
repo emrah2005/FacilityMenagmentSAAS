@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Notice } from "@/components/ui/form";
-import { ReplyForm } from "@/components/requests/forms";
+import { PhotoGrid } from "@/components/photos/photo-grid";
+import { AddPhotos, ReplyForm } from "@/components/requests/forms";
 import { ResidentPage } from "@/components/requests/resident-page";
 import {
   readLanguage,
@@ -71,6 +72,27 @@ export default async function TrackPage({
             {request.description}
           </p>
         </Card>
+        {(request.photos.length > 0 || request.can_reply) && (
+          <Card>
+            <CardHeader title={t.photos.title} />
+            <PhotoGrid
+              photos={request.photos.map(({ id, from_you, at }) => ({
+                id,
+                href: `${path}/photos/${id}`,
+                label: `${t.photos.title}: ${from_you ? t.you : t.manager}`,
+                details: (
+                  <>
+                    {from_you ? t.you : t.manager},{" "}
+                    <time dateTime={at}>{time.format(new Date(at))}</time>
+                  </>
+                ),
+              }))}
+            />
+            {request.can_reply && (
+              <AddPhotos requestKey={key} language={language} />
+            )}
+          </Card>
+        )}
         <Card>
           <CardHeader title={t.progress} />
           <ol className="space-y-4">

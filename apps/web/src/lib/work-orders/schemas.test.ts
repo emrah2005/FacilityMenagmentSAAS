@@ -10,6 +10,7 @@ const order = {
   category: "elevator",
   priority: "high",
   location: "",
+  asset: "",
   dueOn: "",
   description: "",
 };
@@ -23,6 +24,7 @@ describe("work order input", () => {
       category: "elevator",
       priority: "high",
       location: { building_id: null, space_id: null },
+      asset: null,
       dueOn: null,
       description: null,
     });

@@ -1,7 +1,10 @@
 "use client";
 
+import { z } from "zod";
 import {
   createCompany,
+  joinCompany,
+  requestAccount,
   requestPasswordReset,
   resetPassword,
   signIn,
@@ -101,6 +104,28 @@ export function CreateCompanyForm() {
           autoComplete: "organization",
         },
       ]}
+    />
+  );
+}
+
+export function InvitationForm({ token }: { token: string }) {
+  return (
+    <ActionForm
+      schema={z.object({})}
+      action={requestAccount.bind(null, token)}
+      submitLabel={useTexts().auth.sendLink}
+      fields={[]}
+    />
+  );
+}
+
+export function JoinForm({ id, company }: { id: string; company: string }) {
+  return (
+    <ActionForm
+      schema={z.object({})}
+      action={joinCompany.bind(null, id)}
+      submitLabel={useTexts().invite.join(company)}
+      fields={[]}
     />
   );
 }

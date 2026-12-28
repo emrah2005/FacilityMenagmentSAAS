@@ -1,12 +1,13 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { ActionResult } from "@/lib/action-result";
 import { requireWorkspace } from "@/lib/auth/session";
+import { goTo } from "@/lib/go-to";
 import { getTexts } from "@/lib/i18n/server";
 import type { StaffTexts } from "@/lib/i18n/staff";
+import { explainNoMatch, isVersion } from "@/lib/record-version";
 import {
   addUnitsSchema,
   createBuildingSchema,
@@ -69,25 +70,32 @@ export async function createProperty(input: unknown): Promise<ActionResult> {
     floor_count: values.data.floors,
   });
   if (error) return explain(t, error);
-  redirect(`/properties/${data}?saved=added`);
+  goTo(`/properties/${data}?saved=added`);
 }
 
 export async function updateProperty(
   id: string,
+  version: string,
   input: unknown,
 ): Promise<ActionResult> {
   const t = await getTexts();
   const values = editPropertySchema(t).safeParse(input);
-  if (!values.success || !isId(id)) return { error: t.errors.check };
+  if (!values.success || !isId(id) || !isVersion(version)) {
+    return { error: t.errors.check };
+  }
   const { supabase } = await requireWorkspace();
   const { data, error } = await supabase
     .from("properties")
     .update(propertyColumns(values.data))
     .eq("id", id)
+    .eq("updated_at", version)
     .select("id");
   if (error) return explain(t, error);
-  if (!data.length) return { error: t.properties.errors.refused };
-  redirect(`/properties/${id}?saved=changed`);
+  if (!data.length) {
+    const { refused } = t.properties.errors;
+    return explainNoMatch(supabase, "properties", id, version, t, refused);
+  }
+  goTo(`/properties/${id}?saved=changed`);
 }
 
 export async function setPropertyStatus(
@@ -106,7 +114,7 @@ export async function setPropertyStatus(
     .select("id");
   if (error) return explain(t, error);
   if (!data.length) return { error: t.properties.errors.refused };
-  redirect(
+  goTo(
     `/properties/${id}?saved=${status === "archived" ? "archived" : "restored"}`,
   );
 }
@@ -126,7 +134,7 @@ export async function deleteProperty(id: string): Promise<ActionResult> {
     });
   }
   if (!data.length) return { error: t.properties.errors.refused };
-  redirect("/properties?saved=deleted");
+  goTo("/properties?saved=deleted");
 }
 
 export async function createBuilding(
@@ -149,16 +157,19 @@ export async function createBuilding(
     return explain(t, error, {
       duplicate: t.buildings.errors.duplicate,
     });
-  redirect(`/buildings/${data}?saved=added`);
+  goTo(`/buildings/${data}?saved=added`);
 }
 
 export async function updateBuilding(
   id: string,
+  version: string,
   input: unknown,
 ): Promise<ActionResult> {
   const t = await getTexts();
   const values = editBuildingSchema(t).safeParse(input);
-  if (!values.success || !isId(id)) return { error: t.errors.check };
+  if (!values.success || !isId(id) || !isVersion(version)) {
+    return { error: t.errors.check };
+  }
   const { supabase } = await requireWorkspace();
   const { data, error } = await supabase
     .from("buildings")
@@ -169,13 +180,17 @@ export async function updateBuilding(
       description: values.data.description,
     })
     .eq("id", id)
+    .eq("updated_at", version)
     .select("id");
   if (error)
     return explain(t, error, {
       duplicate: t.buildings.errors.duplicate,
     });
-  if (!data.length) return { error: t.properties.errors.refused };
-  redirect(`/buildings/${id}?saved=changed`);
+  if (!data.length) {
+    const { refused } = t.properties.errors;
+    return explainNoMatch(supabase, "buildings", id, version, t, refused);
+  }
+  goTo(`/buildings/${id}?saved=changed`);
 }
 
 export async function deleteBuilding(id: string): Promise<ActionResult> {
@@ -198,7 +213,7 @@ export async function deleteBuilding(id: string): Promise<ActionResult> {
     });
   }
   if (!data) return { error: t.properties.errors.refused };
-  redirect(`/properties/${building.data.property_id}?saved=deleted`);
+  goTo(`/properties/${building.data.property_id}?saved=deleted`);
 }
 
 // Reads the company and property from the building, never from the browser.
@@ -268,11 +283,14 @@ export async function addUnits(
 
 export async function updateUnit(
   id: string,
+  version: string,
   input: unknown,
 ): Promise<ActionResult> {
   const t = await getTexts();
   const values = editUnitSchema(t).safeParse(input);
-  if (!values.success || !isId(id)) return { error: t.errors.check };
+  if (!values.success || !isId(id) || !isVersion(version)) {
+    return { error: t.errors.check };
+  }
   const { supabase } = await requireWorkspace();
   const { data, error } = await supabase
     .from("spaces")
@@ -284,6 +302,7 @@ export async function updateUnit(
       notes: values.data.notes,
     })
     .eq("id", id)
+    .eq("updated_at", version)
     .eq("kind", "unit")
     .select("id");
   if (error) {
@@ -292,7 +311,10 @@ export async function updateUnit(
       inUse: t.floors.errors.gone,
     });
   }
-  if (!data.length) return { error: t.properties.errors.refused };
+  if (!data.length) {
+    const { refused } = t.properties.errors;
+    return explainNoMatch(supabase, "spaces", id, version, t, refused);
+  }
   refresh();
   return { success: t.units.saved, keepValues: true };
 }
@@ -312,5 +334,5 @@ export async function deleteSpace(id: string): Promise<ActionResult> {
     });
   }
   if (!data.length) return { error: t.properties.errors.refused };
-  redirect(`/buildings/${data[0].building_id}?saved=deleted`);
+  goTo(`/buildings/${data[0].building_id}?saved=deleted`);
 }

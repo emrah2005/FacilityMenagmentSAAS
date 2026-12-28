@@ -24,6 +24,7 @@ export default async function EditBuildingPage({
       <Card>
         <EditBuildingForm
           id={id}
+          version={building.updated_at}
           values={{
             name: building.name,
             address: building.address ?? "",

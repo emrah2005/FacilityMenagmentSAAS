@@ -15,4 +15,6 @@ export type ActionResult = {
   success?: string;
   // Leaves the form filled in after saving, for editing an existing record.
   keepValues?: boolean;
+  // Shown once, to be sent to somebody.
+  link?: string;
 };

@@ -4,6 +4,7 @@ import {
   Building2,
   ChartColumn,
   ClipboardList,
+  ListChecks,
   FileText,
   HardHat,
   LayoutDashboard,
@@ -25,6 +26,7 @@ import { Brand } from "./brand";
 
 const icons = {
   overview: LayoutDashboard,
+  tasks: ListChecks,
   workOrders: ClipboardList,
   properties: Building2,
   assets: Package,

@@ -11,6 +11,12 @@ export const formatDate = (t: StaffTexts, day: string) =>
   new Intl.DateTimeFormat(t.locale, { dateStyle: "medium" }).format(
     new Date(day),
   );
+export const formatMoney = (t: StaffTexts, amount: number) =>
+  new Intl.NumberFormat(t.locale, {
+    style: "currency",
+    currency: "MKD",
+    trailingZeroDisplay: "stripIfInteger",
+  }).format(amount);
 export const formatDateTime = (t: StaffTexts, moment: string) =>
   new Intl.DateTimeFormat(t.locale, {
     dateStyle: "medium",
@@ -18,7 +24,16 @@ export const formatDateTime = (t: StaffTexts, moment: string) =>
     timeZone,
   }).format(new Date(moment));
 
-export const placeName = (t: StaffTexts, order: WorkOrder) =>
+type Place = Pick<
+  WorkOrder,
+  | "property_name"
+  | "building_name"
+  | "space_kind"
+  | "space_label"
+  | "space_level"
+>;
+
+export const placeName = (t: StaffTexts, order: Place) =>
   [
     order.building_name !== order.property_name && order.building_name,
     order.space_kind &&

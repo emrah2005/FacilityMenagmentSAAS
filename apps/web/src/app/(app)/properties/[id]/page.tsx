@@ -51,6 +51,14 @@ export default async function PropertyPage({
               {t.workOrders.add}
             </Link>
           )}
+          {can("assets.read") && (
+            <Link
+              href={`/assets?property=${id}`}
+              className={buttonVariants({ variant: "outline" })}
+            >
+              {t.assets.title}
+            </Link>
+          )}
           {can("qr_codes.manage") && (
             <Link
               href={`/properties/${id}/qr-codes`}

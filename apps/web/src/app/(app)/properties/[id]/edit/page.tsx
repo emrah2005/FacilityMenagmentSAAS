@@ -24,6 +24,7 @@ export default async function EditPropertyPage({
       <Card>
         <EditPropertyForm
           id={id}
+          version={property.updated_at}
           values={{
             name: property.name,
             type: property.type,

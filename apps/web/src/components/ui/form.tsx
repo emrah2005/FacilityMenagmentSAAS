@@ -67,6 +67,44 @@ export function SelectField({
   );
 }
 
+// Several choices with one name, read by react-hook-form as a list.
+export function ChecksField({
+  label,
+  hint,
+  error,
+  options,
+  ...props
+}: ComponentProps<"input"> & FieldProps & { options: [string, string][] }) {
+  const id = useId();
+  const message = error ?? hint;
+  return (
+    <fieldset aria-describedby={message ? `${id}-message` : undefined}>
+      <legend className="mb-1.5 font-medium">{label}</legend>
+      <div className="grid gap-x-4 sm:grid-cols-2">
+        {options.map(([value, text]) => (
+          <label key={value} className="flex min-h-10 items-center gap-3">
+            <input
+              type="checkbox"
+              className="size-4 shrink-0 accent-primary"
+              {...props}
+              value={value}
+            />
+            <span className="min-w-0 break-words">{text}</span>
+          </label>
+        ))}
+      </div>
+      {message && (
+        <p
+          id={`${id}-message`}
+          className={cn("mt-1.5", error ? "text-danger" : "text-muted")}
+        >
+          {message}
+        </p>
+      )}
+    </fieldset>
+  );
+}
+
 function FieldFrame({
   label,
   hint,

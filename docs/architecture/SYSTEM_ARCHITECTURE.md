@@ -44,20 +44,28 @@ Hidden buttons are only for convenience. The database refuses a forbidden change
 5. Staff review, approve, assign and work on it. The resident sees simple steps and public messages through the private link. The database stores only a hash of that key.
 6. A question to the resident becomes a public message. The answer appears in the work order.
 
+## How an employee gets an account
+
+1. A manager with the right to manage members creates an invitation with a role and properties. The app shows the link once; the database keeps only its hash. It is valid for 7 days.
+2. The person opens it and asks for a confirmation email. It goes only to the invited address.
+3. They choose a password and join. The database checks the confirmed address and the invitation again.
+4. Deactivation ends access at once, because every access rule reads the membership. Records stay.
+
+An account without a company can read nothing. No step uses the service-role key.
+
 ## Protection of the public pages
 
-| Risk                  | Measure                                                                               |
-| --------------------- | ------------------------------------------------------------------------------------- |
-| Guessing addresses    | 64 random hexadecimal characters                                                      |
-| Spam                  | 10 reports per hour and code, 200 per day and company, 10 answers per hour and report |
-| Lost or abused code   | Switch it off or replace it. The owner can stop all reports                           |
-| Leaking internal data | Four database functions return fixed fields. Visitors cannot read any table           |
-| Harmful files         | Uploads do not exist yet                                                              |
+| Risk                  | Measure                                                                                                                                  |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Guessing addresses    | 64 random hexadecimal characters                                                                                                         |
+| Spam                  | Reports: 10 per hour and code, 30 per day and code, 100 per day and property, 2,000 per day and company. Answers: 10 per hour and report |
+| Lost or abused code   | Switch it off or replace it. The owner can stop all reports                                                                              |
+| Leaking internal data | Four database functions return fixed fields. Visitors cannot read any table                                                              |
+| Harmful files         | Photos only, checked for type and size, in private storage                                                                               |
 
-**Known gaps:** there is no limit per visitor address and no CAPTCHA, so someone with a code can use up its hourly limit. Anyone who has the private link can read that report.
+**Known gaps:** there is no limit per visitor address and no CAPTCHA, so someone with a code can use up the limit of that code. Other codes keep working. Someone with four codes of one property can use up that property's limit for a day. Anyone who has the private link can read that report.
 
 ## Known limits
 
-- Staff screens are in English only.
-- Lists do not update by themselves when someone else changes something.
-- There are no background jobs, so nothing is sent or escalated automatically.
+- Lists do not update by themselves when someone else changes something. The number of unread notifications refreshes every minute.
+- There are no background jobs, so no email or push is sent and nothing is escalated automatically.

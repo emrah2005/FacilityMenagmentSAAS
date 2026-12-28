@@ -1,9 +1,14 @@
 "use client";
 
 import { useRef } from "react";
+import { PhotoUpload } from "@/components/photos/photo-upload";
 import { ActionForm } from "@/components/ui/action-form";
 import { residentTexts, type Language } from "@/lib/i18n/resident";
-import { replyToRequest, submitRequest } from "@/lib/requests/actions";
+import {
+  addRequestPhoto,
+  replyToRequest,
+  submitRequest,
+} from "@/lib/requests/actions";
 import { replySchema, requestSchema } from "@/lib/requests/schemas";
 
 const newKey = () =>
@@ -80,6 +85,22 @@ export function ReplyForm({
       waitLabel={t.wait}
       offlineLabel={t.offline}
       fields={[{ name: "body", label: t.reply, type: "textarea" }]}
+    />
+  );
+}
+
+export function AddPhotos({
+  requestKey,
+  language,
+}: {
+  requestKey: string;
+  language: Language;
+}) {
+  const t = residentTexts(language);
+  return (
+    <PhotoUpload
+      texts={{ ...t.photos, offline: t.offline }}
+      action={addRequestPhoto.bind(null, requestKey, language)}
     />
   );
 }

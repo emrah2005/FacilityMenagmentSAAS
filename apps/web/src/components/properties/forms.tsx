@@ -107,9 +107,11 @@ export function CreatePropertyForm() {
 
 export function EditPropertyForm({
   id,
+  version,
   values,
 }: {
   id: string;
+  version: string;
   values: PropertyValues;
 }) {
   const t = useTexts();
@@ -117,7 +119,7 @@ export function EditPropertyForm({
     <ActionForm
       columns
       schema={editPropertySchema(t)}
-      action={updateProperty.bind(null, id)}
+      action={updateProperty.bind(null, id, version)}
       submitLabel={t.saveChanges}
       fields={propertyFields(t, values)}
     />
@@ -171,9 +173,11 @@ export function CreateBuildingForm({ propertyId }: { propertyId: string }) {
 
 export function EditBuildingForm({
   id,
+  version,
   values,
 }: {
   id: string;
+  version: string;
   values: BuildingValues;
 }) {
   const t = useTexts();
@@ -181,7 +185,7 @@ export function EditBuildingForm({
     <ActionForm
       columns
       schema={editBuildingSchema(t)}
-      action={updateBuilding.bind(null, id)}
+      action={updateBuilding.bind(null, id, version)}
       submitLabel={t.saveChanges}
       fields={[
         ...buildingFields(t, values),
@@ -252,10 +256,12 @@ export function AddUnitsForm({
 
 export function EditUnitForm({
   id,
+  version,
   floors,
   values,
 }: {
   id: string;
+  version: string;
   floors: FloorOptions;
   values: Record<
     "label" | "floorId" | "unitType" | "floorArea" | "notes",
@@ -267,7 +273,7 @@ export function EditUnitForm({
     <ActionForm
       columns
       schema={editUnitSchema(t)}
-      action={updateUnit.bind(null, id)}
+      action={updateUnit.bind(null, id, version)}
       submitLabel={t.units.save}
       fields={[
         { name: "label", label: t.units.number, value: values.label },

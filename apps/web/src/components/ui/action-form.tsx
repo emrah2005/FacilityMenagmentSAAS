@@ -8,13 +8,19 @@ import { isRedirect, type ActionResult } from "@/lib/action-result";
 import { useTexts } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
-import { Notice, SelectField, TextAreaField, TextField } from "./form";
+import {
+  ChecksField,
+  Notice,
+  SelectField,
+  TextAreaField,
+  TextField,
+} from "./form";
 
 type Field<Name extends string> = {
   name: Name;
   label: string;
   hint?: string;
-  value?: string;
+  value?: string | string[];
   wide?: boolean;
 } & (
   | {
@@ -24,11 +30,13 @@ type Field<Name extends string> = {
     }
   | { type: "textarea" }
   | { type: "select"; options: Record<string, string> | [string, string][] }
+  // Any number of choices. The value is a list.
+  | { type: "checks"; options: [string, string][] }
 );
 
 // Checks its input in the browser, then sends the typed text to a server action,
 // which checks it again with the same schema.
-export function ActionForm<Values extends Record<string, string>>({
+export function ActionForm<Values extends Record<string, string | string[]>>({
   schema,
   fields,
   submitLabel,
@@ -48,7 +56,12 @@ export function ActionForm<Values extends Record<string, string>>({
   const t = useTexts();
   const [result, setResult] = useState<ActionResult>({});
   const initial = JSON.stringify(
-    Object.fromEntries(fields.map((field) => [field.name, field.value ?? ""])),
+    Object.fromEntries(
+      fields.map((field) => [
+        field.name,
+        field.value ?? (field.type === "checks" ? [] : ""),
+      ]),
+    ),
   );
   const { register, handleSubmit, formState, reset } = useForm<Values>({
     resolver: zodResolver(schema as z.ZodType<Values, Values>, undefined, {
@@ -101,6 +114,8 @@ export function ActionForm<Values extends Record<string, string>>({
           >
             {field.type === "select" ? (
               <SelectField options={field.options} {...shared} />
+            ) : field.type === "checks" ? (
+              <ChecksField options={field.options} {...shared} />
             ) : field.type === "textarea" ? (
               <TextAreaField {...shared} />
             ) : (

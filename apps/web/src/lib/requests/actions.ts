@@ -3,7 +3,8 @@
 import { redirect } from "next/navigation";
 import type { ActionResult } from "@/lib/action-result";
 import { readLanguage, residentTexts } from "@/lib/i18n/resident";
-import { createClient } from "@/lib/supabase/server";
+import { readPhoto, savePhoto } from "@/lib/photos/storage";
+import { createClient, createVisitorClient } from "@/lib/supabase/server";
 import { replySchema, requestKeySchema, requestSchema } from "./schemas";
 
 // Anyone can call these. The database checks the keys and limits how often they work.
@@ -68,4 +69,30 @@ export async function replyToRequest(
     return { error: t.errors.failed };
   }
   redirect(`/track/${key}?lang=${language}&saved=answered`);
+}
+
+export async function addRequestPhoto(
+  key: string,
+  lang: string,
+  form: FormData,
+): Promise<ActionResult> {
+  const t = residentTexts(readLanguage(lang));
+  if (!requestKeySchema.safeParse(key).success) {
+    return { error: t.errors.check };
+  }
+  const photo = await readPhoto(form);
+  if (!photo) return { error: t.photos.refused };
+  const supabase = await createVisitorClient();
+  if (!supabase) return { error: t.errors.failed };
+  const { data: id, error } = await supabase.rpc("add_request_photo", {
+    request_key: key,
+  });
+  if (error?.code === "54000") return { error: t.photos.limit };
+  if (error?.code === "55000") return { error: t.errors.finished };
+  const failure = error ?? (await savePhoto(supabase, id, photo)).error;
+  if (failure) {
+    console.error("Saving a photo of a report failed", failure.name);
+    return { error: t.errors.failed };
+  }
+  return {};
 }

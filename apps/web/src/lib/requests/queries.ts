@@ -27,6 +27,9 @@ const requestSchema = z.object({
   status: publicStatus,
   can_reply: z.boolean(),
   created_at: z.string(),
+  photos: z.array(
+    z.object({ id: z.string(), from_you: z.boolean(), at: z.string() }),
+  ),
   updates: z.array(
     z.object({
       at: z.string(),
